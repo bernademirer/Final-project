@@ -7,3 +7,5 @@ seaborn
 pillow
 pyyaml
 ultralytics
+scipy
+datasets
