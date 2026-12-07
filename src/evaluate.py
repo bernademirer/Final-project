@@ -19,6 +19,7 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+import pandas as pd
 import seaborn as sns
 import torch
 from sklearn.metrics import accuracy_score, confusion_matrix, f1_score, recall_score
@@ -101,6 +102,7 @@ def main() -> None:
 
     y_true = []
     y_pred = []
+    y_prob = []
     with torch.no_grad():
         for images, labels in loader:
             images = images.to(device)
@@ -109,6 +111,7 @@ def main() -> None:
                 probs = (probs + model(torch.flip(images, dims=[3])).softmax(dim=1)) / 2
             y_true.extend(labels.tolist())
             y_pred.extend(probs.argmax(dim=1).cpu().tolist())
+            y_prob.extend(probs.cpu().tolist())
 
     recalls = recall_score(y_true, y_pred, average=None, labels=LABELS, zero_division=0)
     accuracy = float(accuracy_score(y_true, y_pred))
@@ -145,6 +148,22 @@ def main() -> None:
     fig.savefig(out / cm_name, dpi=120)
     plt.close(fig)
     print("matris", out / cm_name)
+
+    # Goruntu basina tahmin: hata analizi, Grad-CAM ve bootstrap bu dosyayi okur.
+    # Ad, karisiklik matrisiyle ayni kuraldan gelir: cm_X.png -> tahmin_X.csv
+    pred_name = "tahmin_" + cm_name[len("cm_"):].replace(".png", ".csv")
+    pred_rows = [
+        {
+            "file_name": name,
+            "gercek": true,
+            "tahmin": pred,
+            "dogru": int(true == pred),
+            **{f"p{k}": round(float(prob[k]), 6) for k in LABELS},
+        }
+        for name, true, pred, prob in zip(dataset.frame.file_name, y_true, y_pred, y_prob)
+    ]
+    pd.DataFrame(pred_rows).to_csv(out / pred_name, index=False)
+    print("tahminler", out / pred_name)
 
     if not args.write_csv:
         print("results.csv yazilmadi. Kalici satir icin --write-csv ekleyin.")

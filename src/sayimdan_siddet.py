@@ -57,9 +57,11 @@ def main() -> None:
     data = ROOT / "data" / "yolo" / "data.yaml"
     metrics = model.val(data=str(data), split="test", imgsz=640, batch=16, verbose=False)
     map50 = float(metrics.box.map50)
-    upsert_csv(
-        ROOT / "results" / "results.csv",
-        ["yolov8n", f"{map50:.4f}", "", "", "", "", "", str(args.epoch), f"{args.minutes:.2f}"],
+    # mAP siniflandirma olcutu olmadigi icin results.csv'ye degil ayri dosyaya yazilir
+    # (eskiden "dogruluk" sutununa yaziliyordu ve tabloda dogruluk gibi okunuyordu).
+    (ROOT / "results" / "yolo_tespit.csv").write_text(
+        f"model,map50,guven_esigi_sayim,epoch,imgsz\nyolov8n,{map50:.4f},{CONF},{args.epoch},640\n",
+        encoding="utf-8",
     )
     print(f"mAP50 {map50:.4f}")
 
